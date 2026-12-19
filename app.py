@@ -2,6 +2,7 @@ import io
 import json
 import os
 import random
+import re
 from flask import Flask, request, jsonify, send_file, session, render_template
 from google.oauth2 import service_account
 from googleapiclient.discovery import build
@@ -10,7 +11,17 @@ from googleapiclient.http import MediaIoBaseDownload
 app = Flask(__name__)
 app.secret_key = os.environ.get("FLASK_SECRET_KEY", "change-this-secret")
 
-DRIVE_FOLDER_ID = os.environ.get("DRIVE_FOLDER_ID", "")
+
+def extract_drive_id(value: str) -> str:
+    if not value:
+        return ""
+    value = value.strip()
+    match = re.search(r"/folders/([a-zA-Z0-9_-]+)|/d/([a-zA-Z0-9_-]+)|[?&]id=([a-zA-Z0-9_-]+)", value)
+    if match:
+        return next(g for g in match.groups() if g)
+    return value
+
+DRIVE_FOLDER_ID = extract_drive_id(os.environ.get("DRIVE_FOLDER_ID", ""))
 SERVICE_ACCOUNT_FILE = os.environ.get("SERVICE_ACCOUNT_FILE", "service_account.json")
 SCOPES = ["https://www.googleapis.com/auth/drive.readonly"]
 
