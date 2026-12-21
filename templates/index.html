@@ -49,7 +49,7 @@
 
 <script>
     async function loadCaptcha() {
-      const res = await fetch("/api/captcha");
+      const res = await fetch("https://certificate-system.robel12561256.workers.dev/api/captcha");
       const data = await res.json();
       document.getElementById("captchaCode").textContent = data.captcha;
     }
@@ -61,7 +61,7 @@
       const traveler_id = document.getElementById("travelerId").value;
       const captcha = document.getElementById("captchaInput").value;
 
-      const res = await fetch("/api/certificate", {
+      const res = await fetch("https://certificate-system.robel12561256.workers.dev/api/certificate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ traveler_id, captcha })
