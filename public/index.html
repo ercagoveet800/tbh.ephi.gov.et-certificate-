@@ -57,6 +57,13 @@
     <div style="display:inline-block; background:#e5e7eb; color:#6b7280; font-weight:700; padding:10px 14px; border-radius:6px; margin-bottom:10px;">
       PDF
     </div>
+    <div id="pdfPreviewBox" style="display:none; margin-bottom:14px; border:1px solid #cbd5e1; border-radius:8px; overflow:hidden; background:#f8fafc;">
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px; background:#e2e8f0; font-size:12px; color:#0f172a;">
+        <span>PDF Preview</span>
+        <button id="closePreviewBtn" type="button" style="border:none; background:#0f172a; color:#fff; padding:4px 10px; border-radius:5px; cursor:pointer;">Close</button>
+      </div>
+      <iframe id="pdfPreviewFrame" src="" style="width:100%; height:440px; border:none; display:block;" loading="lazy"></iframe>
+    </div>
     <div id="certFileId" style="font-size:13px; color:#374151; word-break:break-all; margin-bottom:16px;"></div>
     <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
       <a id="openCertBtn" href="#" target="_blank" rel="noopener"
@@ -100,7 +107,26 @@
     if (!card || !url) return;
 
     if (idEl) idEl.textContent = fileId || travelerId || "certificate.pdf";
-    if (openBtn) openBtn.href = url;
+    if (openBtn) {
+      openBtn.href = "#";
+      openBtn.onclick = (ev) => {
+        ev.preventDefault();
+        const box = document.getElementById("pdfPreviewBox");
+        const frame = document.getElementById("pdfPreviewFrame");
+        const closeBtn = document.getElementById("closePreviewBtn");
+        if (frame) frame.src = url;
+        if (box) {
+          box.style.display = "block";
+          box.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+        if (closeBtn) {
+          closeBtn.onclick = () => {
+            if (box) box.style.display = "none";
+            if (frame) frame.src = "";
+          };
+        }
+      };
+    }
 
     if (dlBtn) {
       dlBtn.onclick = async () => {
