@@ -97,6 +97,7 @@
 
 
   async function generateCert(e) { return handleGenerate(e || { preventDefault() {} }); }
+  window.generateCert = generateCert;
   document.addEventListener("DOMContentLoaded", loadCaptcha);
 </script>
 </body>
