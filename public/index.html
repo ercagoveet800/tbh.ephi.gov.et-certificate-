@@ -48,43 +48,46 @@
 </div>
 
 <script>
-    async function loadCaptcha() {
-      const res = await fetch("https://certificate-system.robel12561256.workers.dev/api/captcha");
-      const data = await res.json();
-      document.getElementById("captchaCode").textContent = data.captcha;
+  const API_BASE = "https://certificate-system.robel12561256.workers.dev";
+  let captchaToken = "";
+
+  async function loadCaptcha() {
+    const res = await fetch(`${API_BASE}/api/captcha`, { cache: "no-store" });
+    const data = await res.json();
+    captchaToken = data.captcha_token || "";
+    const el = document.getElementById("captchaDisplay");
+    if (el) el.textContent = data.captcha || "";
+  }
+
+  async function handleGenerate(e) {
+    e.preventDefault();
+    const travelerId = (document.getElementById("travelerId")?.value || "").trim();
+    const captcha = (document.getElementById("captchaInput")?.value || "").trim();
+    const errEl = document.getElementById("errorMsg");
+    if (errEl) errEl.textContent = "";
+
+    const res = await fetch(`${API_BASE}/api/certificate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        traveler_id: travelerId,
+        captcha: captcha,
+        captcha_token: captchaToken,
+      }),
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      if (errEl) errEl.textContent = data.error || "CAPTCHA ማረጋገጫ አልተሳካም።";
+      await loadCaptcha();
+      return;
     }
 
-    async function generateCert() {
-      const msg = document.getElementById("msg");
-      msg.textContent = "";
+    const url = data.downloadUrl || data.download_url;
+    if (url) window.open(url, "_blank");
+  }
 
-      const traveler_id = document.getElementById("travelerId").value;
-      const captcha = document.getElementById("captchaInput").value;
-
-      const res = await fetch("https://certificate-system.robel12561256.workers.dev/api/certificate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ traveler_id, captcha })
-      });
-
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        msg.textContent = err.error || "ስህተት ተፈጥሯል።";
-        loadCaptcha();
-        return;
-      }
-
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const fileName = `${traveler_id.trim().toUpperCase()}.pdf`;
-      document.getElementById("certFileName").textContent = fileName;
-      document.getElementById("previewLink").href = url;
-      document.getElementById("openBtn").href = url;
-      document.getElementById("certCard").style.display = "block";
-      loadCaptcha();
-    }
-
-    loadCaptcha();
-  </script>
+  document.addEventListener("DOMContentLoaded", loadCaptcha);
+</script>
 </body>
 </html>
