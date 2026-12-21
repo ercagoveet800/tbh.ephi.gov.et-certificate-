@@ -95,6 +95,8 @@
     if (url) window.open(url, "_blank");
   }
 
+
+  async function generateCert(e) { return handleGenerate(e || { preventDefault() {} }); }
   document.addEventListener("DOMContentLoaded", loadCaptcha);
 </script>
 </body>
