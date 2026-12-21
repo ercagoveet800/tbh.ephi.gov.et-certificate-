@@ -52,12 +52,20 @@
   let captchaToken = "";
 
   async function loadCaptcha() {
-    const res = await fetch(`${API_BASE}/api/captcha`, { cache: "no-store" });
-    const data = await res.json();
-    captchaToken = data.captcha_token || "";
-    const el = document.getElementById("captchaCode");
-    if (el) el.textContent = data.captcha || "";
-  }
+      const el = document.getElementById("captchaCode");
+      const errEl = document.getElementById("errorMsg");
+      try {
+        const res = await fetch(`${API_BASE}/api/captcha`, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        captchaToken = data.captcha_token || "";
+        if (el) el.textContent = data.captcha || "";
+      } catch (err) {
+        if (el) el.textContent = "ERR";
+        if (errEl) errEl.textContent = `CAPTCHA load failed: ${err.message}`;
+        console.error("loadCaptcha error:", err);
+      }
+    }
 
   async function handleGenerate(e) {
     e.preventDefault();
