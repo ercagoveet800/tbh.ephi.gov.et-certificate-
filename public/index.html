@@ -47,6 +47,30 @@
   </div>
 </div>
 
+
+<div id="resultCard" style="display:none; margin-top:20px; border:1px solid #d0d7de; border-radius:10px; overflow:hidden; background:#fff;">
+  <div style="background:#1877f2; color:#fff; padding:10px 14px; display:flex; justify-content:space-between; align-items:center; font-weight:600;">
+    <span>Generated Certificate</span>
+    <span style="opacity:0.9; font-size:13px;">Preview</span>
+  </div>
+  <div style="padding:20px; text-align:center;">
+    <div style="display:inline-block; background:#e5e7eb; color:#6b7280; font-weight:700; padding:10px 14px; border-radius:6px; margin-bottom:10px;">
+      PDF
+    </div>
+    <div id="certFileId" style="font-size:13px; color:#374151; word-break:break-all; margin-bottom:16px;"></div>
+    <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+      <a id="openCertBtn" href="#" target="_blank" rel="noopener"
+         style="background:#1877f2; color:#fff; text-decoration:none; padding:10px 24px; border-radius:6px; font-weight:600;">
+        Open
+      </a>
+      <button id="downloadCertBtn" type="button"
+              style="background:#0f172a; color:#fff; border:none; padding:10px 20px; border-radius:6px; font-weight:600; cursor:pointer;">
+        Download PDF
+      </button>
+    </div>
+  </div>
+</div>
+
 <script>
   const API_BASE = "https://certificate-system.robel12561256.workers.dev";
   let captchaToken = "";
@@ -66,6 +90,39 @@
         console.error("loadCaptcha error:", err);
       }
     }
+
+  
+  function showResultCard({ fileId, url, travelerId }) {
+    const card = document.getElementById("resultCard");
+    const idEl = document.getElementById("certFileId");
+    const openBtn = document.getElementById("openCertBtn");
+    const dlBtn = document.getElementById("downloadCertBtn");
+    if (!card || !url) return;
+
+    if (idEl) idEl.textContent = fileId || travelerId || "certificate.pdf";
+    if (openBtn) openBtn.href = url;
+
+    if (dlBtn) {
+      dlBtn.onclick = async () => {
+        try {
+          const res = await fetch(url);
+          if (!res.ok) throw new Error("Download failed");
+          const blob = await res.blob();
+          const blobUrl = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = blobUrl;
+          a.download = `${travelerId || fileId || "certificate"}.pdf`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
+        } catch (_) {
+          window.open(url, "_blank");
+        }
+      };
+    }
+    card.style.display = "block";
+  }
 
   async function handleGenerate(e) {
     e.preventDefault();
@@ -92,7 +149,8 @@
     }
 
     const url = data.downloadUrl || data.download_url;
-    if (url) window.open(url, "_blank");
+    const fileId = data.fileId || data.file_id || data.id || travelerId;
+    if (url) showResultCard({ fileId, url, travelerId });
   }
 
 
