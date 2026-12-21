@@ -55,7 +55,7 @@
     const res = await fetch(`${API_BASE}/api/captcha`, { cache: "no-store" });
     const data = await res.json();
     captchaToken = data.captcha_token || "";
-    const el = document.getElementById("captchaDisplay");
+    const el = document.getElementById("captchaCode");
     if (el) el.textContent = data.captcha || "";
   }
 
