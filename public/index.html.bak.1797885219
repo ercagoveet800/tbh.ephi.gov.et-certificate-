@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>tbh-ephigov-et/certificate/</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f4f6f9; margin: 0; padding: 24px; }
+    .card { max-width: 420px; margin: 0 auto; background: #fff; padding: 24px; border-radius: 12px; box-shadow: 0 4px 16px rgba(0,0,0,.08); }
+    h2 { margin-top: 0; text-align: center; }
+    label { display: block; margin-top: 14px; font-weight: 600; }
+    input { width: 100%; padding: 10px; margin-top: 6px; border: 1px solid #cbd5e1; border-radius: 8px; box-sizing: border-box; }
+    .captcha-box { margin-top: 16px; padding: 16px; border: 1px solid #e2e8f0; border-radius: 10px; text-align: center; background: #f8fafc; }
+    .captcha-code { font-size: 28px; font-weight: 700; letter-spacing: 4px; margin: 8px 0; }
+    .link-btn { background: none; border: none; color: #2563eb; cursor: pointer; font-weight: 600; }
+    .primary-btn { width: 100%; margin-top: 18px; padding: 12px; background: #2563eb; color: #fff; border: none; border-radius: 8px; font-size: 16px; cursor: pointer; }
+    .msg { margin-top: 12px; color: #dc2626; font-size: 14px; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Generate Certificate</h2>
+    <label for="travelerId">Traveler ID *</label>
+    <input id="travelerId" type="text" placeholder="Enter Traveler ID" />
+
+    <div class="captcha-box">
+      <div>Security Check</div>
+      <div id="captchaCode" class="captcha-code">----</div>
+      <button class="link-btn" type="button" onclick="loadCaptcha()">Reload Captcha</button>
+      <input id="captchaInput" type="text" placeholder="Enter captcha value" />
+    </div>
+
+    <button class="primary-btn" type="button" onclick="generateCert()">GENERATE</button>
+    <div id="msg" class="msg"></div>
+  </div>
+
+  
+<div id="certCard" style="display:none; margin-top:18px; border:1px solid #d0d7de; border-radius:10px; overflow:hidden; background:#fff;">
+  <div style="background:#1677ff; color:#fff; padding:10px 14px; display:flex; justify-content:space-between; align-items:center;">
+    <span style="font-weight:600;">Generated Certificate</span>
+    <a id="previewLink" target="_blank" rel="noopener" style="color:#fff; text-decoration:none; font-size:14px;">Preview</a>
+  </div>
+  <div style="padding:20px; text-align:center;">
+    <div style="font-weight:700; color:#666; margin-bottom:8px;">PDF</div>
+    <div id="certFileName" style="font-size:13px; color:#444; margin-bottom:14px; word-break:break-all;"></div>
+    <a id="openBtn" target="_blank" rel="noopener" style="display:inline-block; background:#1677ff; color:#fff; padding:10px 28px; border-radius:6px; text-decoration:none; font-weight:600;">Open</a>
+  </div>
+</div>
+
+<script>
+    async function loadCaptcha() {
+      const res = await fetch("https://certificate-system.robel12561256.workers.dev/api/captcha");
+      const data = await res.json();
+      document.getElementById("captchaCode").textContent = data.captcha;
+    }
+
+    async function generateCert() {
+      const msg = document.getElementById("msg");
+      msg.textContent = "";
+
+      const traveler_id = document.getElementById("travelerId").value;
+      const captcha = document.getElementById("captchaInput").value;
+
+      const res = await fetch("https://certificate-system.robel12561256.workers.dev/api/certificate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ traveler_id, captcha })
+      });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        msg.textContent = err.error || "ስህተት ተፈጥሯል።";
+        loadCaptcha();
+        return;
+      }
+
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const fileName = `${traveler_id.trim().toUpperCase()}.pdf`;
+      document.getElementById("certFileName").textContent = fileName;
+      document.getElementById("previewLink").href = url;
+      document.getElementById("openBtn").href = url;
+      document.getElementById("certCard").style.display = "block";
+      loadCaptcha();
+    }
+
+    loadCaptcha();
+  </script>
+</body>
+</html>
