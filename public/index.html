@@ -47,7 +47,7 @@
     </div>
   </div>
 
-  <div id="resultCard" style="display:none; margin-top:20px; border:1px solid #d0d7de; border-radius:10px; overflow:hidden; background:#fff;">
+  <div id="resultCard" style="display:none; max-width:420px; margin:20px auto 0; border:1px solid #d0d7de; border-radius:10px; overflow:hidden; background:#fff;">
     <div style="background:#1877f2; color:#fff; padding:10px 14px; display:flex; justify-content:space-between; align-items:center; font-weight:600;">
       <span>Generated Certificate</span>
       <span style="opacity:0.9; font-size:13px;">Preview</span>
@@ -86,9 +86,12 @@
 
     function extractDriveFileId(input) {
       if (!input) return "";
-      const match = String(input).match(/\/d\/([a-zA-Z0-9_-]+)/);
-      if (match) return match[1];
-      if (/^[a-zA-Z0-9_-]{15,}$/.test(String(input).trim())) return String(input).trim();
+      const str = String(input).trim();
+      const dMatch = str.match(/\/d\/([a-zA-Z0-9_-]+)/);
+      if (dMatch) return dMatch[1];
+      const idMatch = str.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      if (idMatch) return idMatch[1];
+      if (/^[a-zA-Z0-9_-]{15,}$/.test(str)) return str;
       return "";
     }
 
@@ -106,7 +109,7 @@
         const res = await fetch(`${API_BASE}/api/captcha`, { cache: "no-store" });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
-        captchaToken = data.captcha_token || "";
+        captchaToken = data.captcha_token || data.token || "";
         if (el) el.textContent = data.captcha || "";
       } catch (err) {
         if (el) el.textContent = "ERR";
@@ -124,17 +127,17 @@
       const frame = document.getElementById("pdfPreviewFrame");
       const closeBtn = document.getElementById("closePreviewBtn");
 
-      const previewUrl = buildPreviewUrl(fileId, url);
+      const cleanId = extractDriveFileId(fileId) || extractDriveFileId(url);
+      const previewUrl = buildPreviewUrl(cleanId, url);
       const directUrl = url || previewUrl;
-      if (!card || !previewUrl) return;
 
-      if (idEl) idEl.textContent = fileId || travelerId || "certificate.pdf";
+      if (!card) return;
+      if (idEl) idEl.textContent = cleanId || fileId || travelerId || "certificate.pdf";
 
-      if (frame) {
+      if (previewUrl && frame && box) {
         frame.src = previewUrl;
-      }
-      if (box) {
         box.style.display = "block";
+        box.scrollIntoView({ behavior: "smooth", block: "nearest" });
       }
 
       if (closeBtn) {
@@ -145,7 +148,7 @@
       }
 
       if (openBtn) {
-        openBtn.href = directUrl;
+        openBtn.href = directUrl || "#";
         openBtn.onclick = (ev) => {
           if (!previewUrl) return;
           ev.preventDefault();
@@ -155,15 +158,31 @@
       }
 
       if (dlBtn) {
-        dlBtn.onclick = () => {
-          const downloadSrc = fileId
-            ? `https://drive.google.com/uc?export=download&id=${extractDriveFileId(fileId)}`
+        dlBtn.onclick = async () => {
+          const downloadSrc = cleanId
+            ? `https://drive.google.com/uc?export=download&id=${cleanId}`
             : directUrl;
-          if (downloadSrc) window.open(downloadSrc, "_blank", "noopener");
+          if (!downloadSrc) return;
+          try {
+            const res = await fetch(downloadSrc);
+            if (!res.ok) throw new Error("Download failed");
+            const blob = await res.blob();
+            const blobUrl = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = blobUrl;
+            a.download = `${travelerId || cleanId || "certificate"}.pdf`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+          } catch (_) {
+            window.open(downloadSrc, "_blank", "noopener");
+          }
         };
       }
 
       card.style.display = "block";
+      card.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
 
     async function generateCert() {
@@ -196,13 +215,21 @@
           })
         });
 
-        const data = await res.json();
+        const rawText = await res.text();
+        let data = {};
+        try { data = JSON.parse(rawText); } catch (_) {}
+
         if (!res.ok || data.error) {
-          throw new Error(data.error || `HTTP ${res.status}`);
+          throw new Error(data.error || data.message || rawText || `HTTP ${res.status}`);
         }
 
-        const fileId = data.fileId || data.file_id || data.id || "";
-        const url = data.previewUrl || data.url || data.pdfUrl || (fileId ? `https://drive.google.com/file/d/${fileId}/preview` : "");
+        const payload = data.data || data.result || data;
+        const fileId =
+          payload.fileId || payload.file_id || payload.driveFileId || payload.id ||
+          data.fileId || data.file_id || "";
+        const url =
+          payload.previewUrl || payload.preview_url || payload.url || payload.pdfUrl ||
+          data.previewUrl || data.url || "";
 
         showResultCard({ fileId, url, travelerId });
       } catch (err) {
